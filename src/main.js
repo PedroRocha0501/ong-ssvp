@@ -1,5 +1,5 @@
 import "./style.css";
-
+import { renderizarFamilias } from "./pages/familias.js";
 import { renderizarVoluntarios } from "./pages/voluntarios.js";
 import { renderizarDoacoes } from "./pages/doacoes.js";
 
@@ -16,7 +16,9 @@ app.innerHTML = `
       <button type="button" id="btn-voluntarios">
         Voluntários
       </button>
-
+      <button type="button" id="btn-familias">
+        Famílias
+      </button>
       <button type="button" id="btn-doacoes">
         Doações
       </button>
@@ -29,8 +31,10 @@ app.innerHTML = `
 const botaoVoluntarios = document.querySelector("#btn-voluntarios");
 const botaoDoacoes = document.querySelector("#btn-doacoes");
 const conteudo = document.querySelector("#conteudo");
+const botaoFamilias = document.querySelector("#btn-familias");
 
 async function abrirPagina(renderizar, botaoAtivo) {
+  botaoFamilias.classList.remove("ativo");
   botaoVoluntarios.classList.remove("ativo");
   botaoDoacoes.classList.remove("ativo");
 
@@ -56,6 +60,8 @@ botaoVoluntarios.addEventListener("click", () => {
 botaoDoacoes.addEventListener("click", () => {
   abrirPagina(renderizarDoacoes, botaoDoacoes);
 });
-
+botaoFamilias.addEventListener("click", () => {
+  abrirPagina(renderizarFamilias, botaoFamilias);
+});
 // Abre a página de voluntários ao iniciar
 abrirPagina(renderizarVoluntarios, botaoVoluntarios);

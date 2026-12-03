@@ -1,28 +1,61 @@
 import "./style.css";
 
-async function carregarStatus() {
-  const app = document.querySelector("#app");
+import { renderizarVoluntarios } from "./pages/voluntarios.js";
+import { renderizarDoacoes } from "./pages/doacoes.js";
+
+const app = document.querySelector("#app");
+
+app.innerHTML = `
+  <header class="cabecalho">
+    <div class="identidade">
+      <h1>ONG SSVP</h1>
+      <p>Sistema de Gestão</p>
+    </div>
+
+    <nav class="navegacao">
+      <button type="button" id="btn-voluntarios">
+        Voluntários
+      </button>
+
+      <button type="button" id="btn-doacoes">
+        Doações
+      </button>
+    </nav>
+  </header>
+
+  <div id="conteudo"></div>
+`;
+
+const botaoVoluntarios = document.querySelector("#btn-voluntarios");
+const botaoDoacoes = document.querySelector("#btn-doacoes");
+const conteudo = document.querySelector("#conteudo");
+
+async function abrirPagina(renderizar, botaoAtivo) {
+  botaoVoluntarios.classList.remove("ativo");
+  botaoDoacoes.classList.remove("ativo");
+
+  botaoAtivo.classList.add("ativo");
 
   try {
-    const resposta = await fetch("/api/health");
-    const dados = await resposta.json();
-
-    app.innerHTML = `
-      <main style="font-family: sans-serif; padding: 2rem;">
-        <h1>ONG SSVP</h1>
-        <p><strong>Status da API: ${dados.status}</strong></p>
-        <p>Data e hora: ${dados.hora}</p>
-      </main>
-    `;
+    await renderizar();
   } catch (erro) {
-    console.error("Erro ao conectar com a API:", erro);
-    app.innerHTML = `
-      <main style="font-family: sans-serif; padding: 2rem;">
-        <h1>ONG SSVP</h1>
-        <p>Erro ao conectar com a API. Verifique se o servidor está rodando.</p>
+    conteudo.innerHTML = `
+      <main class="pagina">
+        <p class="mensagem erro">
+          Não foi possível carregar a página: ${erro.message}
+        </p>
       </main>
     `;
   }
 }
 
-void carregarStatus();
+botaoVoluntarios.addEventListener("click", () => {
+  abrirPagina(renderizarVoluntarios, botaoVoluntarios);
+});
+
+botaoDoacoes.addEventListener("click", () => {
+  abrirPagina(renderizarDoacoes, botaoDoacoes);
+});
+
+// Abre a página de voluntários ao iniciar
+abrirPagina(renderizarVoluntarios, botaoVoluntarios);

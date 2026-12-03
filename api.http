@@ -222,3 +222,20 @@ GET {{api}}/doacoes/abc
 GET {{api}}/db-test
 ### Testar funcionamento geral da API
 GET {{api}}/health
+
+### Listar itens de uma doação
+GET http://localhost:3001/api/itens-doacao/4
+
+### Cadastrar item em uma doação
+POST http://localhost:3001/api/itens-doacao
+Content-Type: application/json
+
+{
+  "id_doacao": 4,
+  "id_item": 1,
+  "quantidade": 10,
+  "data_validade": null
+}
+
+### Conferir entrada automática no estoque
+GET http://localhost:3001/api/itens-doacao/4

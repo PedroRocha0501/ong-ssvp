@@ -35,7 +35,14 @@ pnpm install
 
 Atenção: esse arquivo recria o banco de dados. Não execute novamente em um banco que já contenha dados importantes.
 
-5. Crie o arquivo `.env` na raiz do projeto, utilizando o `.env.example` como referência.
+5. Cadastre o usuário de demonstração executando o arquivo `database/seed.sql` no MySQL Workbench, após criar o banco de dados.
+
+**Credenciais para acessar o sistema:**
+
+- E-mail: `demo@ssvp.com`
+- Senha: `DemoSSVP2026!`
+
+6. Crie o arquivo `.env` na raiz do projeto, utilizando o `.env.example` como referência.
 
 Configure as variáveis de ambiente:
 

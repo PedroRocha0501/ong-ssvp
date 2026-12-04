@@ -91,19 +91,7 @@ export async function renderizarVoluntarios() {
     const dados = Object.fromEntries(new FormData(formulario));
 
     try {
-      const resposta = await fetch("/api/voluntarios", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(dados),
-      });
-
-      const resultado = await resposta.json();
-
-      if (!resposta.ok) {
-        throw new Error(resultado.mensagem || "Não foi possível cadastrar o voluntário.");
-      }
+      await api.cadastrarVoluntario(dados);
 
       mostrarMensagem(mensagem, "Voluntário cadastrado com sucesso!", "sucesso");
 

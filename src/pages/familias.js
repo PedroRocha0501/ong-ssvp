@@ -180,18 +180,10 @@ export async function renderizarFamilias() {
     dados.quantidade_pessoas = Number(dados.quantidade_pessoas);
 
     try {
-      const resposta = await fetch(id ? `/api/familias/${id}` : "/api/familias", {
-        method: id ? "PUT" : "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(dados),
-      });
-
-      const resultado = await resposta.json();
-
-      if (!resposta.ok) {
-        throw new Error(resultado.mensagem || "Não foi possível salvar a família.");
+      if (id) {
+        await api.atualizarFamilia(id, dados);
+      } else {
+        await api.cadastrarFamilia(dados);
       }
 
       mostrarMensagem(
@@ -246,15 +238,7 @@ export async function renderizarFamilias() {
       if (!confirmar) return;
 
       try {
-        const resposta = await fetch(`/api/familias/${id}/desativar`, {
-          method: "PATCH",
-        });
-
-        const resultado = await resposta.json();
-
-        if (!resposta.ok) {
-          throw new Error(resultado.mensagem || "Não foi possível desativar a família.");
-        }
+        const resultado = await api.desativarFamilia(id);
 
         limparFormulario();
         mostrarMensagem(mensagem, resultado.mensagem, "sucesso");

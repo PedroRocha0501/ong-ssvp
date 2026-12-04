@@ -49,7 +49,12 @@ export const api = {
   listarVoluntarios() {
     return requisicao("/voluntarios");
   },
-
+  cadastrarVoluntario(dados) {
+    return requisicao("/voluntarios", {
+      method: "POST",
+      body: JSON.stringify(dados),
+    });
+  },
   listarDoacoes() {
     return requisicao("/doacoes");
   },
@@ -76,7 +81,25 @@ export const api = {
   listarFamilias() {
     return requisicao("/familias");
   },
+  cadastrarFamilia(dados) {
+    return requisicao("/familias", {
+      method: "POST",
+      body: JSON.stringify(dados),
+    });
+  },
 
+  atualizarFamilia(id, dados) {
+    return requisicao(`/familias/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(dados),
+    });
+  },
+
+  desativarFamilia(id) {
+    return requisicao(`/familias/${id}/desativar`, {
+      method: "PATCH",
+    });
+  },
   listarAssistencias() {
     return requisicao("/assistencias");
   },

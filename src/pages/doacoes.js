@@ -30,30 +30,13 @@ export async function renderizarDoacoes() {
               placeholder="Informações adicionais sobre a doação"></textarea>
           </label>
 
-          <h3>Item recebido</h3>
+          <h3>Itens recebidos</h3>
 
-          <label>
-            Produto
-            <select name="id_item" required>
-              <option value="">Carregando itens...</option>
-            </select>
-          </label>
+          <div id="itens-doacao"></div>
 
-          <label>
-            Quantidade
-            <input
-              type="number"
-              name="quantidade"
-              min="0.001"
-              step="0.001"
-              required
-            >
-          </label>
-
-          <label>
-            Data de validade
-            <input type="date" name="data_validade">
-          </label>
+            <button type="button" id="adicionar-item">
+            + Adicionar item
+          </button>
 
           <button type="submit">Registrar doação</button>
         </form>
@@ -69,13 +52,16 @@ export async function renderizarDoacoes() {
   const formulario = document.querySelector("#form-doacao");
   const mensagem = document.querySelector("#mensagem");
   const lista = document.querySelector("#lista-doacoes");
-
   const campoVoluntario = formulario.elements.id_voluntario;
-  const campoItem = formulario.elements.id_item;
+  const areaItens = document.querySelector("#itens-doacao");
+  const botaoAdicionarItem = document.querySelector("#adicionar-item");
+
+  let itensDisponiveis = [];
 
   async function carregarOpcoes() {
     try {
       const [voluntarios, itens] = await Promise.all([api.listarVoluntarios(), api.listarItens()]);
+      itensDisponiveis = itens;
 
       const ativos = voluntarios.filter((voluntario) => voluntario.situacao === "ATIVO");
 
@@ -91,24 +77,60 @@ export async function renderizarDoacoes() {
           )
           .join("")}
       `;
-
-      campoItem.innerHTML = `
-        <option value="">Selecione um produto</option>
-        ${itens
-          .map(
-            (item) => `
-          <option value="${item.id_item}">
-            ${item.nome} (${item.unidade_medida})
-          </option>
-        `,
-          )
-          .join("")}
-      `;
     } catch (erro) {
       mostrarMensagem(mensagem, erro.message, "erro");
     }
   }
 
+  function adicionarLinhaItem() {
+    const linha = document.createElement("div");
+    linha.className = "item-doacao";
+
+    const campoProduto = document.createElement("select");
+    campoProduto.name = "id_item";
+    campoProduto.required = true;
+
+    const opcaoInicial = document.createElement("option");
+    opcaoInicial.value = "";
+    opcaoInicial.textContent = "Selecione um produto";
+    campoProduto.appendChild(opcaoInicial);
+
+    itensDisponiveis.forEach((item) => {
+      const opcao = document.createElement("option");
+      opcao.value = item.id_item;
+      opcao.textContent = `${item.nome} (${item.unidade_medida})`;
+      campoProduto.appendChild(opcao);
+    });
+
+    const campoQuantidade = document.createElement("input");
+    campoQuantidade.type = "number";
+    campoQuantidade.name = "quantidade";
+    campoQuantidade.min = "0.001";
+    campoQuantidade.step = "0.001";
+    campoQuantidade.placeholder = "Quantidade";
+    campoQuantidade.required = true;
+
+    const campoValidade = document.createElement("input");
+    campoValidade.type = "date";
+    campoValidade.name = "data_validade";
+
+    const botaoRemover = document.createElement("button");
+    botaoRemover.type = "button";
+    botaoRemover.textContent = "Remover";
+    botaoRemover.addEventListener("click", () => {
+      const quantidadeLinhas = areaItens.querySelectorAll(".item-doacao").length;
+
+      if (quantidadeLinhas > 1) {
+        linha.remove();
+      } else {
+        mostrarMensagem(mensagem, "A doação precisa ter pelo menos um item.", "erro");
+      }
+    });
+
+    linha.append(campoProduto, campoQuantidade, campoValidade, botaoRemover);
+    areaItens.appendChild(linha);
+  }
+  botaoAdicionarItem.addEventListener("click", adicionarLinhaItem);
   async function carregarDoacoes() {
     lista.textContent = "Carregando doações...";
 
@@ -120,9 +142,16 @@ export async function renderizarDoacoes() {
         return;
       }
 
+      const doacoesComItens = await Promise.all(
+        doacoes.map(async (doacao) => ({
+          ...doacao,
+          itens: await api.listarItensDoacao(doacao.id_doacao),
+        })),
+      );
+
       lista.innerHTML = `
         <div class="lista-registros">
-          ${doacoes
+          ${doacoesComItens
             .map(
               (doacao) => `
             <article class="registro">
@@ -130,6 +159,28 @@ export async function renderizarDoacoes() {
               <span>Voluntário: ${doacao.nome_voluntario}</span>
               <span>Data: ${new Date(doacao.data_recebimento).toLocaleString("pt-BR")}</span>
               <span>Observação: ${doacao.observacao || "Não informada"}</span>
+
+              <strong>Itens recebidos:</strong>
+              <ul>
+                ${doacao.itens
+                  .map(
+                    (item) => `
+                  <li>
+                    ${item.nome_item} -
+                    ${Number(item.quantidade).toLocaleString("pt-BR")}
+                    ${item.unidade_medida}
+                    ${
+                      item.data_validade
+                        ? ` (Validade: ${new Date(item.data_validade).toLocaleDateString("pt-BR", {
+                            timeZone: "UTC",
+                          })})`
+                        : ""
+                    }
+                  </li>
+                `,
+                  )
+                  .join("")}
+              </ul>
             </article>
           `,
             )
@@ -148,57 +199,26 @@ export async function renderizarDoacoes() {
     const dados = new FormData(formulario);
 
     const id_voluntario = Number(dados.get("id_voluntario"));
-    const id_item = Number(dados.get("id_item"));
-    const quantidade = Number(dados.get("quantidade"));
     const observacao = dados.get("observacao").trim();
-    const data_validade = dados.get("data_validade");
+
+    const itens = [...areaItens.querySelectorAll(".item-doacao")].map((linha) => ({
+      id_item: Number(linha.querySelector('[name="id_item"]').value),
+      quantidade: Number(linha.querySelector('[name="quantidade"]').value),
+      data_validade: linha.querySelector('[name="data_validade"]').value || null,
+    }));
 
     try {
-      // Primeiro registra a doação
-      const respostaDoacao = await fetch("/api/doacoes", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          id_voluntario,
-          observacao,
-        }),
+      await api.registrarDoacao({
+        id_voluntario,
+        observacao,
+        itens,
       });
 
-      const resultadoDoacao = await respostaDoacao.json();
-
-      if (!respostaDoacao.ok) {
-        throw new Error(resultadoDoacao.mensagem || "Não foi possível registrar a doação.");
-      }
-
-      // Depois registra o item recebido
-      const respostaItem = await fetch("/api/itens-doacao", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          id_doacao: resultadoDoacao.id_doacao,
-          id_item,
-          quantidade,
-          data_validade: data_validade || null,
-        }),
-      });
-
-      const resultadoItem = await respostaItem.json();
-
-      if (!respostaItem.ok) {
-        throw new Error(
-          `A doação foi criada, mas o item não foi registrado: ${
-            resultadoItem.mensagem || "Erro desconhecido."
-          }`,
-        );
-      }
-
-      mostrarMensagem(mensagem, "Doação e item registrados com sucesso!", "sucesso");
+      mostrarMensagem(mensagem, "Doação registrada com sucesso!", "sucesso");
 
       formulario.reset();
+      areaItens.innerHTML = "";
+      adicionarLinhaItem();
 
       await carregarDoacoes();
     } catch (erro) {
@@ -208,5 +228,6 @@ export async function renderizarDoacoes() {
   });
 
   await carregarOpcoes();
+  adicionarLinhaItem();
   await carregarDoacoes();
 }

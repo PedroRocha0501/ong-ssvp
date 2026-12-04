@@ -1,6 +1,6 @@
 import express from "express";
 import { db } from "../db.js";
-import { validarCadastroDoacao } from "../validacao.js";
+import { validarCadastroDoacao, validarItensDoacao } from "../validacao.js";
 
 const router = express.Router();
 
@@ -70,7 +70,10 @@ router.get("/:id", async (req, res) => {
 });
 
 // Cadastrar uma doação
+// Cadastrar uma doação com todos os seus itens
 router.post("/", async (req, res) => {
+  let conexao;
+
   try {
     const validacao = validarCadastroDoacao(req.body);
 
@@ -80,9 +83,21 @@ router.post("/", async (req, res) => {
       });
     }
 
-    const { id_voluntario, observacao } = req.body;
+    const { id_voluntario, observacao, itens } = req.body;
 
-    const [voluntarios] = await db.query(
+    const validacaoItens = validarItensDoacao(itens);
+
+    if (!validacaoItens.valido) {
+      return res.status(400).json({
+        mensagem: validacaoItens.mensagem,
+      });
+    }
+
+    conexao = await db.getConnection();
+
+    await conexao.beginTransaction();
+
+    const [voluntarios] = await conexao.query(
       `SELECT id_voluntario, situacao
        FROM VOLUNTARIO
        WHERE id_voluntario = ?`,
@@ -90,33 +105,75 @@ router.post("/", async (req, res) => {
     );
 
     if (voluntarios.length === 0) {
+      await conexao.rollback();
+
       return res.status(404).json({
         mensagem: "Voluntário não encontrado.",
       });
     }
 
     if (voluntarios[0].situacao !== "ATIVO") {
+      await conexao.rollback();
+
       return res.status(409).json({
         mensagem: "Não é possível registrar doação com voluntário inativo.",
       });
     }
 
-    const [resultado] = await db.query(
-      `INSERT INTO DOACAO
-        (id_voluntario, observacao)
+    for (const item of itens) {
+      const [produtos] = await conexao.query("SELECT id_item FROM ITEM WHERE id_item = ?", [
+        item.id_item,
+      ]);
+
+      if (produtos.length === 0) {
+        await conexao.rollback();
+
+        return res.status(404).json({
+          mensagem: `Item ${item.id_item} não encontrado.`,
+        });
+      }
+    }
+
+    const [resultadoDoacao] = await conexao.query(
+      `INSERT INTO DOACAO (id_voluntario, observacao)
        VALUES (?, ?)`,
       [id_voluntario, observacao || null],
     );
 
+    const id_doacao = resultadoDoacao.insertId;
+
+    for (const item of itens) {
+      await conexao.query(
+        `INSERT INTO ITEM_DOACAO (
+          id_doacao,
+          id_item,
+          quantidade,
+          data_validade
+        ) VALUES (?, ?, ?, ?)`,
+        [id_doacao, item.id_item, Number(item.quantidade), item.data_validade || null],
+      );
+    }
+
+    await conexao.commit();
+
     return res.status(201).json({
       mensagem: "Doação registrada com sucesso.",
-      id_doacao: resultado.insertId,
+      id_doacao,
     });
   } catch (erro) {
+    if (conexao) {
+      await conexao.rollback();
+    }
+
     console.error("Erro ao cadastrar doação:", erro);
+
     return res.status(500).json({
       mensagem: "Erro interno ao cadastrar doação.",
     });
+  } finally {
+    if (conexao) {
+      conexao.release();
+    }
   }
 });
 

@@ -202,3 +202,65 @@ export function validarCadastroDoacao(dados) {
     valido: true,
   };
 }
+export function validarItensDoacao(itens) {
+  if (!Array.isArray(itens) || itens.length === 0) {
+    return {
+      valido: false,
+      mensagem: "Informe pelo menos um item para a doação.",
+    };
+  }
+
+  for (const item of itens) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      return {
+        valido: false,
+        mensagem: "Informe os dados de cada item em formato válido.",
+      };
+    }
+
+    const { id_item, quantidade, data_validade } = item;
+
+    if (!Number.isInteger(id_item) || id_item <= 0) {
+      return {
+        valido: false,
+        mensagem: "Informe um item válido.",
+      };
+    }
+
+    const quantidadeNumerica = Number(quantidade);
+
+    if (
+      !Number.isFinite(quantidadeNumerica) ||
+      quantidadeNumerica <= 0 ||
+      quantidadeNumerica > 9999999.999 ||
+      !/^\d+(\.\d{1,3})?$/.test(String(quantidade))
+    ) {
+      return {
+        valido: false,
+        mensagem: "Informe uma quantidade válida, com até três casas decimais.",
+      };
+    }
+
+    if (data_validade !== undefined && data_validade !== null && data_validade !== "") {
+      if (typeof data_validade !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(data_validade)) {
+        return {
+          valido: false,
+          mensagem: "Informe uma data de validade válida.",
+        };
+      }
+
+      const data = new Date(`${data_validade}T00:00:00Z`);
+
+      if (Number.isNaN(data.getTime()) || data.toISOString().slice(0, 10) !== data_validade) {
+        return {
+          valido: false,
+          mensagem: "A data de validade informada não existe.",
+        };
+      }
+    }
+  }
+
+  return {
+    valido: true,
+  };
+}

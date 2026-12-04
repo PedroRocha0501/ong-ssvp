@@ -16,14 +16,18 @@ router.get("/:id_doacao", async (req, res) => {
 
     const [itens] = await db.query(
       `SELECT
-        id_item_doacao,
-        id_doacao,
-        id_item,
-        quantidade,
-        data_validade
-       FROM ITEM_DOACAO
-       WHERE id_doacao = ?
-       ORDER BY id_item_doacao ASC`,
+      id_item_doacao,
+      id_doacao,
+      ITEM_DOACAO.id_item,
+      ITEM.nome AS nome_item,
+      ITEM.unidade_medida,
+      ITEM_DOACAO.quantidade,
+      ITEM_DOACAO.data_validade
+      FROM ITEM_DOACAO
+      INNER JOIN ITEM
+      ON ITEM.id_item = ITEM_DOACAO.id_item
+      WHERE ITEM_DOACAO.id_doacao = ?
+      ORDER BY ITEM_DOACAO.id_item_doacao ASC`,
       [id_doacao],
     );
 

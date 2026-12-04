@@ -27,6 +27,16 @@ export const api = {
     return requisicao("/doacoes");
   },
 
+  listarItensDoacao(id_doacao) {
+    return requisicao(`/itens-doacao/${id_doacao}`);
+  },
+  registrarDoacao(dados) {
+    return requisicao("/doacoes", {
+      method: "POST",
+      body: JSON.stringify(dados),
+    });
+  },
+
   listarItens() {
     return requisicao("/itens");
   },

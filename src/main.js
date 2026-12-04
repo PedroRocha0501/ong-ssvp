@@ -3,7 +3,7 @@ import { renderizarFamilias } from "./pages/familias.js";
 import { renderizarVoluntarios } from "./pages/voluntarios.js";
 import { renderizarDoacoes } from "./pages/doacoes.js";
 import { renderizarEstoque } from "./pages/estoque.js";
-
+import { renderizarAssistencias } from "./pages/assistencias.js";
 const app = document.querySelector("#app");
 
 app.innerHTML = `
@@ -26,6 +26,9 @@ app.innerHTML = `
       <button type="button" id="btn-doacoes">
         Doações
       </button>
+      <button type="button" id="btn-assistencias">
+        Assistências
+      </button>
     </nav>
   </header>
 
@@ -37,12 +40,14 @@ const botaoDoacoes = document.querySelector("#btn-doacoes");
 const conteudo = document.querySelector("#conteudo");
 const botaoFamilias = document.querySelector("#btn-familias");
 const botaoEstoque = document.querySelector("#btn-estoque");
+const botaoAssistencias = document.querySelector("#btn-assistencias");
 
 async function abrirPagina(renderizar, botaoAtivo) {
   botaoEstoque.classList.remove("ativo");
   botaoFamilias.classList.remove("ativo");
   botaoVoluntarios.classList.remove("ativo");
   botaoDoacoes.classList.remove("ativo");
+  botaoAssistencias.classList.remove("ativo");
 
   botaoAtivo.classList.add("ativo");
 
@@ -74,4 +79,7 @@ abrirPagina(renderizarVoluntarios, botaoVoluntarios);
 
 botaoEstoque.addEventListener("click", () => {
   abrirPagina(renderizarEstoque, botaoEstoque);
+});
+botaoAssistencias.addEventListener("click", () => {
+  abrirPagina(renderizarAssistencias, botaoAssistencias);
 });

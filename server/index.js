@@ -8,12 +8,14 @@ import itensRoutes from "./routes/itens.js";
 import doacoesRoutes from "./routes/doacoes.js";
 import itensDoacaoRoutes from "./routes/itensDoacao.js";
 import movimentacoesRoutes from "./routes/movimentacoes.js";
+import assistenciasRoutes from "./routes/assistencias.js";
 
 const app = express();
 app.use(express.json());
 app.use("/api/doacoes", doacoesRoutes);
 app.use("/api/itens-doacao", itensDoacaoRoutes);
 app.use("/api/movimentacoes", movimentacoesRoutes);
+app.use("/api/assistencias", assistenciasRoutes);
 // Rotas dos itens
 app.use("/api/itens", itensRoutes);
 // Rotas dos voluntários
@@ -23,6 +25,7 @@ app.use("/api/familias", familiasRoutes);
 // Rotas das categorias
 app.use("/api/categorias", categoriasRoutes);
 // Teste de funcionamento da API
+
 app.get("/api/health", (req, res) => {
   res.json({
     status: "ok",

@@ -1,12 +1,22 @@
 const API_URL = "/api";
+const CHAVE_TOKEN = "token";
+
+function obterToken() {
+  return sessionStorage.getItem(CHAVE_TOKEN);
+}
 
 async function requisicao(endpoint, opcoes = {}) {
+  const token = obterToken();
+
+  const headers = {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...opcoes.headers,
+  };
+
   const resposta = await fetch(`${API_URL}${endpoint}`, {
-    headers: {
-      "Content-Type": "application/json",
-      ...opcoes.headers,
-    },
     ...opcoes,
+    headers,
   });
 
   const dados = await resposta.json();
@@ -19,6 +29,23 @@ async function requisicao(endpoint, opcoes = {}) {
 }
 
 export const api = {
+  async login(dados) {
+    const resposta = await requisicao("/auth/login", {
+      method: "POST",
+      body: JSON.stringify(dados),
+    });
+
+    sessionStorage.setItem(CHAVE_TOKEN, resposta.token);
+
+    return resposta;
+  },
+
+  logout() {
+    sessionStorage.removeItem(CHAVE_TOKEN);
+  },
+
+  obterToken,
+
   listarVoluntarios() {
     return requisicao("/voluntarios");
   },
@@ -30,6 +57,7 @@ export const api = {
   listarItensDoacao(id_doacao) {
     return requisicao(`/itens-doacao/${id_doacao}`);
   },
+
   registrarDoacao(dados) {
     return requisicao("/doacoes", {
       method: "POST",
@@ -48,6 +76,7 @@ export const api = {
   listarFamilias() {
     return requisicao("/familias");
   },
+
   listarAssistencias() {
     return requisicao("/assistencias");
   },
@@ -58,6 +87,7 @@ export const api = {
       body: JSON.stringify(dados),
     });
   },
+
   listarEstoque() {
     return requisicao("/movimentacoes/estoque");
   },

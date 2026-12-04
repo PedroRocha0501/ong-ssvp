@@ -9,22 +9,20 @@ import doacoesRoutes from "./routes/doacoes.js";
 import itensDoacaoRoutes from "./routes/itensDoacao.js";
 import movimentacoesRoutes from "./routes/movimentacoes.js";
 import assistenciasRoutes from "./routes/assistencias.js";
+import authRoutes from "./routes/auth.js";
+import { autenticarToken } from "./middleware/auth.js";
 
 const app = express();
 app.use(express.json());
-app.use("/api/doacoes", doacoesRoutes);
-app.use("/api/itens-doacao", itensDoacaoRoutes);
-app.use("/api/movimentacoes", movimentacoesRoutes);
-app.use("/api/assistencias", assistenciasRoutes);
-// Rotas dos itens
-app.use("/api/itens", itensRoutes);
-// Rotas dos voluntários
-app.use("/api/voluntarios", voluntariosRoutes);
-// Rotas das famílias assistidas
-app.use("/api/familias", familiasRoutes);
-// Rotas das categorias
-app.use("/api/categorias", categoriasRoutes);
-// Teste de funcionamento da API
+app.use("/api/auth", authRoutes);
+app.use("/api/doacoes", autenticarToken, doacoesRoutes);
+app.use("/api/itens-doacao", autenticarToken, itensDoacaoRoutes);
+app.use("/api/movimentacoes", autenticarToken, movimentacoesRoutes);
+app.use("/api/assistencias", autenticarToken, assistenciasRoutes);
+app.use("/api/itens", autenticarToken, itensRoutes);
+app.use("/api/voluntarios", autenticarToken, voluntariosRoutes);
+app.use("/api/familias", autenticarToken, familiasRoutes);
+app.use("/api/categorias", autenticarToken, categoriasRoutes);
 
 app.get("/api/health", (req, res) => {
   res.json({

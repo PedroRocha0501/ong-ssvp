@@ -38,4 +38,14 @@ export const api = {
   listarFamilias() {
     return requisicao("/familias");
   },
+  listarEstoque() {
+    return requisicao("/movimentacoes/estoque");
+  },
+
+  registrarSaida(dados) {
+    return requisicao("/movimentacoes", {
+      method: "POST",
+      body: JSON.stringify(dados),
+    });
+  },
 };

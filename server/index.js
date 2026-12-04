@@ -7,11 +7,13 @@ import categoriasRoutes from "./routes/categorias.js";
 import itensRoutes from "./routes/itens.js";
 import doacoesRoutes from "./routes/doacoes.js";
 import itensDoacaoRoutes from "./routes/itensDoacao.js";
+import movimentacoesRoutes from "./routes/movimentacoes.js";
 
 const app = express();
 app.use(express.json());
 app.use("/api/doacoes", doacoesRoutes);
 app.use("/api/itens-doacao", itensDoacaoRoutes);
+app.use("/api/movimentacoes", movimentacoesRoutes);
 // Rotas dos itens
 app.use("/api/itens", itensRoutes);
 // Rotas dos voluntários

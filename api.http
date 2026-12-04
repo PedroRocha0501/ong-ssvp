@@ -239,3 +239,51 @@ Content-Type: application/json
 
 ### Conferir entrada automática no estoque
 GET http://localhost:3001/api/itens-doacao/4
+
+### Consultar estoque disponível por lote
+GET http://localhost:3001/api/movimentacoes/estoque
+
+### Testar saída com dados vazios (não altera o estoque)
+POST {{api}}/movimentacoes
+Content-Type: application/json
+
+{}
+
+### Testar saída acima do saldo disponível (não deve alterar o estoque)
+POST {{api}}/movimentacoes
+Content-Type: application/json
+
+{
+  "id_item_doacao": 4,
+  "id_voluntario": 6,
+  "quantidade": 6,
+  "destino_saida": "PESSOA_NAO_CADASTRADA",
+  "finalidade_saida": "OUTROS",
+  "identificacao_destinatario": "Pessoa de teste"
+}
+
+### Testar saída de produto vencido (não deve alterar o estoque)
+POST {{api}}/movimentacoes
+Content-Type: application/json
+
+{
+  "id_item_doacao": 2,
+  "id_voluntario": 6,
+  "quantidade": 1,
+  "destino_saida": "PESSOA_NAO_CADASTRADA",
+  "finalidade_saida": "OUTROS",
+  "identificacao_destinatario": "Pessoa de teste"
+}
+
+### Registrar saída válida de 1 kg de arroz
+POST {{api}}/movimentacoes
+Content-Type: application/json
+
+{
+  "id_item_doacao": 4,
+  "id_voluntario": 6,
+  "quantidade": 1,
+  "destino_saida": "PESSOA_NAO_CADASTRADA",
+  "finalidade_saida": "OUTROS",
+  "identificacao_destinatario": "Pessoa de teste"
+}

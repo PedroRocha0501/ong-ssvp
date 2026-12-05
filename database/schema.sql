@@ -76,6 +76,7 @@ CREATE TABLE ITEM (
     nome VARCHAR(150) NOT NULL,
     descricao TEXT,
     unidade_medida VARCHAR(20) NOT NULL,
+    status ENUM('ATIVO', 'INATIVO') NOT NULL DEFAULT 'ATIVO',
 
     CONSTRAINT fk_item_categoria
         FOREIGN KEY (id_categoria)

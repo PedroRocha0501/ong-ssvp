@@ -43,15 +43,36 @@ export async function renderizarDoacoes() {
       </section>
 
       <section class="painel">
-        <h2>Doações registradas</h2>
-        <div id="lista-doacoes">Carregando doações...</div>
-      </section>
+  <h2>Doações registradas</h2>
+
+  <div class="filtros-doacoes">
+    <label>
+      Buscar por nome
+      <input
+        type="search"
+        id="busca-nome-doacao"
+        placeholder="Nome do voluntário ou produto"
+      />
+    </label>
+
+    <label>
+      Buscar por data
+      <input type="date" id="busca-data-doacao" />
+    </label>
+  </div>
+    <button type="button" id="limpar-filtros-doacoes">
+      Limpar filtros
+    </button>
+  <div id="lista-doacoes">Carregando doações...</div>
+</section>
     </main>
   `;
 
   const formulario = document.querySelector("#form-doacao");
   const mensagem = document.querySelector("#mensagem");
   const lista = document.querySelector("#lista-doacoes");
+  const buscaNome = document.querySelector("#busca-nome-doacao");
+  const buscaData = document.querySelector("#busca-data-doacao");
   const campoVoluntario = formulario.elements.id_voluntario;
   const areaItens = document.querySelector("#itens-doacao");
   const botaoAdicionarItem = document.querySelector("#adicionar-item");
@@ -61,7 +82,7 @@ export async function renderizarDoacoes() {
   async function carregarOpcoes() {
     try {
       const [voluntarios, itens] = await Promise.all([api.listarVoluntarios(), api.listarItens()]);
-      itensDisponiveis = itens;
+      itensDisponiveis = itens.filter((item) => item.status === "ATIVO");
 
       const ativos = voluntarios.filter((voluntario) => voluntario.situacao === "ATIVO");
 
@@ -110,10 +131,15 @@ export async function renderizarDoacoes() {
     campoQuantidade.placeholder = "Quantidade";
     campoQuantidade.required = true;
 
+    const grupoValidade = document.createElement("label");
+    grupoValidade.className = "campo-validade";
+    grupoValidade.textContent = "Data de vencimento do produto";
+
     const campoValidade = document.createElement("input");
     campoValidade.type = "date";
     campoValidade.name = "data_validade";
 
+    grupoValidade.appendChild(campoValidade);
     const botaoRemover = document.createElement("button");
     botaoRemover.type = "button";
     botaoRemover.textContent = "Remover";
@@ -127,10 +153,72 @@ export async function renderizarDoacoes() {
       }
     });
 
-    linha.append(campoProduto, campoQuantidade, campoValidade, botaoRemover);
+    linha.append(campoProduto, campoQuantidade, grupoValidade, botaoRemover);
     areaItens.appendChild(linha);
   }
   botaoAdicionarItem.addEventListener("click", adicionarLinhaItem);
+  let doacoesCarregadas = [];
+  function renderizarListaDoacoes(doacoes) {
+    const termo = buscaNome.value.trim().toLowerCase();
+    const dataSelecionada = buscaData.value;
+
+    const filtradas = doacoes.filter((doacao) => {
+      const nomeVoluntario = doacao.nome_voluntario.toLowerCase();
+
+      const nomesProdutos = doacao.itens.map((item) => item.nome_item.toLowerCase()).join(" ");
+
+      const correspondeNome = nomeVoluntario.includes(termo) || nomesProdutos.includes(termo);
+
+      const dataDoacao = String(doacao.data_recebimento).slice(0, 10);
+      const correspondeData = !dataSelecionada || dataDoacao === dataSelecionada;
+
+      return correspondeNome && correspondeData;
+    });
+
+    if (!filtradas.length) {
+      lista.textContent = "Nenhuma doação encontrada.";
+      return;
+    }
+
+    lista.innerHTML = `
+    <div class="lista-registros">
+      ${filtradas
+        .map(
+          (doacao) => `
+          <article class="registro">
+            <strong>Doação #${doacao.id_doacao}</strong>
+            <span>Voluntário: ${doacao.nome_voluntario}</span>
+            <span>Data: ${new Date(doacao.data_recebimento).toLocaleString("pt-BR")}</span>
+            <span>Observação: ${doacao.observacao || "Não informada"}</span>
+
+            <strong>Itens recebidos:</strong>
+            <ul>
+              ${doacao.itens
+                .map(
+                  (item) => `
+                  <li>
+                    ${item.nome_item} -
+                    ${Number(item.quantidade).toLocaleString("pt-BR")}
+                    ${item.unidade_medida}
+                    ${
+                      item.data_validade
+                        ? ` (Validade: ${new Date(item.data_validade).toLocaleDateString("pt-BR", {
+                            timeZone: "UTC",
+                          })})`
+                        : ""
+                    }
+                  </li>
+                `,
+                )
+                .join("")}
+            </ul>
+          </article>
+        `,
+        )
+        .join("")}
+    </div>
+  `;
+  }
   async function carregarDoacoes() {
     lista.textContent = "Carregando doações...";
 
@@ -148,50 +236,26 @@ export async function renderizarDoacoes() {
           itens: await api.listarItensDoacao(doacao.id_doacao),
         })),
       );
+      doacoesCarregadas = doacoesComItens;
 
-      lista.innerHTML = `
-        <div class="lista-registros">
-          ${doacoesComItens
-            .map(
-              (doacao) => `
-            <article class="registro">
-              <strong>Doação #${doacao.id_doacao}</strong>
-              <span>Voluntário: ${doacao.nome_voluntario}</span>
-              <span>Data: ${new Date(doacao.data_recebimento).toLocaleString("pt-BR")}</span>
-              <span>Observação: ${doacao.observacao || "Não informada"}</span>
-
-              <strong>Itens recebidos:</strong>
-              <ul>
-                ${doacao.itens
-                  .map(
-                    (item) => `
-                  <li>
-                    ${item.nome_item} -
-                    ${Number(item.quantidade).toLocaleString("pt-BR")}
-                    ${item.unidade_medida}
-                    ${
-                      item.data_validade
-                        ? ` (Validade: ${new Date(item.data_validade).toLocaleDateString("pt-BR", {
-                            timeZone: "UTC",
-                          })})`
-                        : ""
-                    }
-                  </li>
-                `,
-                  )
-                  .join("")}
-              </ul>
-            </article>
-          `,
-            )
-            .join("")}
-        </div>
-      `;
+      renderizarListaDoacoes(doacoesCarregadas);
     } catch (erro) {
       lista.textContent = erro.message;
     }
   }
+  buscaNome.addEventListener("input", () => {
+    renderizarListaDoacoes(doacoesCarregadas);
+  });
 
+  buscaData.addEventListener("change", () => {
+    renderizarListaDoacoes(doacoesCarregadas);
+  });
+  document.querySelector("#limpar-filtros-doacoes").addEventListener("click", () => {
+    buscaNome.value = "";
+    buscaData.value = "";
+
+    renderizarListaDoacoes(doacoesCarregadas);
+  });
   formulario.addEventListener("submit", async (evento) => {
     evento.preventDefault();
     limparMensagem(mensagem);

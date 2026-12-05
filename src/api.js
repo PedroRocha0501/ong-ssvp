@@ -77,7 +77,30 @@ export const api = {
   listarCategorias() {
     return requisicao("/categorias");
   },
+  cadastrarCategoria(dados) {
+    return requisicao("/categorias", {
+      method: "POST",
+      body: JSON.stringify(dados),
+    });
+  },
 
+  cadastrarItem(dados) {
+    return requisicao("/itens", {
+      method: "POST",
+      body: JSON.stringify(dados),
+    });
+  },
+  atualizarItem(id, dados) {
+    return requisicao(`/itens/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(dados),
+    });
+  },
+  desativarItem(id) {
+    return requisicao(`/itens/${id}/desativar`, {
+      method: "PATCH",
+    });
+  },
   listarFamilias() {
     return requisicao("/familias");
   },

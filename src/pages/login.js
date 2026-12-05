@@ -5,12 +5,19 @@ export function renderizarLogin() {
   const app = document.querySelector("#conteudo");
 
   app.innerHTML = `
-    <main class="pagina">
-      <section class="painel">
-        <header class="cabecalho-pagina">
+    <main class="pagina pagina-login">
+      <section class="cartao-login">
+
+        <div class="marca-login">
+          <div class="icone-login">SSVP</div>
           <h1>ONG SSVP</h1>
-          <p>Acesso ao sistema de gestão</p>
-        </header>
+          <p>Sociedade de São Vicente de Paulo</p>
+        </div>
+
+        <div class="titulo-login">
+          <h2>Bem-vindo!</h2>
+          <p>Entre com seus dados para acessar o sistema.</p>
+        </div>
 
         <div id="mensagem-login" class="mensagem" hidden></div>
 
@@ -20,6 +27,7 @@ export function renderizarLogin() {
             <input
               type="email"
               name="email"
+              placeholder="Digite seu e-mail"
               required
               autocomplete="username"
             >
@@ -30,13 +38,17 @@ export function renderizarLogin() {
             <input
               type="password"
               name="senha"
+              placeholder="Digite sua senha"
               required
               autocomplete="current-password"
             >
           </label>
 
-          <button type="submit">Entrar</button>
+          <button type="submit">Entrar no sistema</button>
         </form>
+
+        <p class="rodape-login">Acesso restrito aos usuários autorizados.</p>
+
       </section>
     </main>
   `;

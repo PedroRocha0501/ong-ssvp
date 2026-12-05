@@ -21,8 +21,9 @@ router.get("/:id", async (req, res) => {
         c.nome AS categoria,
         i.nome,
         i.descricao,
-        i.unidade_medida
-       FROM ITEM i
+        i.unidade_medida,
+        i.status
+        FROM ITEM i
        INNER JOIN CATEGORIA c
          ON i.id_categoria = c.id_categoria
        WHERE i.id_item = ?`,
@@ -49,16 +50,17 @@ router.get("/", async (req, res) => {
   try {
     const [itens] = await db.query(
       `SELECT
-        i.id_item,
-        i.id_categoria,
-        c.nome AS categoria,
-        i.nome,
-        i.descricao,
-        i.unidade_medida
-       FROM ITEM i
-       INNER JOIN CATEGORIA c
-         ON i.id_categoria = c.id_categoria
-       ORDER BY i.nome ASC`,
+      i.id_item,
+      i.id_categoria,
+      c.nome AS categoria,
+      i.nome,
+      i.descricao,
+      i.unidade_medida,
+      i.status
+     FROM ITEM i
+     INNER JOIN CATEGORIA c
+       ON i.id_categoria = c.id_categoria
+     ORDER BY i.nome ASC`,
     );
 
     return res.status(200).json(itens);
@@ -184,6 +186,54 @@ router.put("/:id", async (req, res) => {
 
     return res.status(500).json({
       mensagem: "Não foi possível atualizar o item.",
+    });
+  }
+});
+// Desativar item
+router.patch("/:id/desativar", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!/^[1-9]\d*$/.test(id)) {
+      return res.status(400).json({
+        mensagem: "Informe um ID válido.",
+      });
+    }
+
+    const [itens] = await db.query(
+      `SELECT id_item, status
+       FROM ITEM
+       WHERE id_item = ?`,
+      [id],
+    );
+
+    if (itens.length === 0) {
+      return res.status(404).json({
+        mensagem: "Item não encontrado.",
+      });
+    }
+
+    if (itens[0].status === "INATIVO") {
+      return res.status(400).json({
+        mensagem: "Este item já está inativo.",
+      });
+    }
+
+    await db.query(
+      `UPDATE ITEM
+       SET status = 'INATIVO'
+       WHERE id_item = ?`,
+      [id],
+    );
+
+    return res.status(200).json({
+      mensagem: "Item desativado com sucesso.",
+    });
+  } catch (erro) {
+    console.error("Erro ao desativar item:", erro.message);
+
+    return res.status(500).json({
+      mensagem: "Não foi possível desativar o item.",
     });
   }
 });

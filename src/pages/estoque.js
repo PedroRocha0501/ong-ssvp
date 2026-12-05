@@ -10,13 +10,112 @@ export async function renderizarEstoque() {
         <h1>Estoque</h1>
         <p>Consulta dos produtos disponíveis e registro de saídas.</p>
       </header>
+      <nav class="abas-estoque">
+        <button type="button" class="aba-estoque ativa" data-secao="cadastro">
+          Cadastrar itens
+        </button>
 
-      <section class="painel">
+        <button type="button" class="aba-estoque" data-secao="consulta">
+          Ver estoque
+        </button>
+
+        <button type="button" class="aba-estoque" data-secao="saida">
+          Registrar saída
+        </button>
+      </nav>
+            <section class="painel secao-estoque" id="secao-cadastro">
+          <h2>Cadastro de categorias e produtos</h2>
+
+        <div id="mensagem-cadastro" class="mensagem" hidden></div>
+
+        <div class="cadastros-estoque">
+          <form id="form-categoria">
+            <h3>Cadastrar categoria</h3>
+
+            <label>
+              Nome da categoria
+              <input
+                type="text"
+                name="nome"
+                placeholder="Ex.: Alimentos"
+                required
+                maxlength="100"
+              >
+            </label>
+
+            <label>
+              Descrição
+              <textarea
+                name="descricao"
+                rows="2"
+                placeholder="Descrição opcional"
+              ></textarea>
+            </label>
+
+            <button type="submit">Cadastrar categoria</button>
+          </form>
+
+          <form id="form-item">
+            <h3>Cadastrar produto</h3>
+
+            <label>
+              Categoria
+              <select name="id_categoria" required>
+                <option value="">Carregando categorias...</option>
+              </select>
+            </label>
+
+            <label>
+              Nome do produto
+              <input
+                type="text"
+                name="nome"
+                placeholder="Ex.: Feijão"
+                required
+                maxlength="100"
+              >
+            </label>
+
+            <label>
+              Unidade de medida
+              <select name="unidade_medida" required>
+                <option value="">Selecione a unidade</option>
+                <option value="kg">Quilograma (kg)</option>
+                <option value="g">Grama (g)</option>
+                <option value="litro">Litro</option>
+                <option value="ml">Mililitro (ml)</option>
+                <option value="unidade">Unidade</option>
+                <option value="pacote">Pacote</option>
+                <option value="caixa">Caixa</option>
+                <option value="par">Par</option>
+              </select>
+            </label>
+
+            <label>
+              Descrição
+              <textarea
+                name="descricao"
+                rows="2"
+                placeholder="Descrição opcional"
+              ></textarea>
+            </label>
+
+            <button type="submit">Cadastrar produto</button>
+          </form>
+        </div>
+
+        <div class="catalogo-cadastrado">
+          <h3>Categorias e produtos cadastrados</h3>
+          <div id="lista-catalogo">Carregando catálogo...</div>
+        </div>
+      </section>
+
+      <section class="painel secao-estoque" id="secao-consulta" hidden>
         <h2>Estoque disponível por lote</h2>
         <div id="lista-estoque">Carregando estoque...</div>
       </section>
 
-      <section class="painel">
+      <section class="painel secao-estoque" id="secao-saida" hidden>
         <h2>Registrar saída de estoque</h2>
 
         <div id="mensagem-estoque" class="mensagem" hidden></div>
@@ -102,9 +201,219 @@ export async function renderizarEstoque() {
       </section>
     </main>
   `;
+  const botoesAbas = document.querySelectorAll(".aba-estoque");
 
+  const secoesEstoque = {
+    cadastro: document.querySelector("#secao-cadastro"),
+    consulta: document.querySelector("#secao-consulta"),
+    saida: document.querySelector("#secao-saida"),
+  };
+
+  botoesAbas.forEach((botao) => {
+    botao.addEventListener("click", () => {
+      const secaoSelecionada = botao.dataset.secao;
+
+      Object.entries(secoesEstoque).forEach(([nome, secao]) => {
+        secao.hidden = nome !== secaoSelecionada;
+      });
+
+      botoesAbas.forEach((aba) => {
+        aba.classList.toggle("ativa", aba === botao);
+      });
+    });
+  });
   const formulario = document.querySelector("#form-saida");
   const mensagem = document.querySelector("#mensagem-estoque");
+  const formCategoria = document.querySelector("#form-categoria");
+  const formItem = document.querySelector("#form-item");
+  const mensagemCadastro = document.querySelector("#mensagem-cadastro");
+  const listaCatalogo = document.querySelector("#lista-catalogo");
+  const campoCategoriaItem = formItem.elements.id_categoria;
+
+  let categoriasDisponiveis = [];
+
+  async function carregarCategorias() {
+    const [categorias, itens] = await Promise.all([api.listarCategorias(), api.listarItens()]);
+
+    categoriasDisponiveis = categorias;
+
+    campoCategoriaItem.innerHTML = `
+    <option value="">Selecione uma categoria</option>
+    ${categorias
+      .map(
+        (categoria) => `
+      <option value="${categoria.id_categoria}">
+        ${escaparHTML(categoria.nome)}
+      </option>
+    `,
+      )
+      .join("")}
+  `;
+
+    if (!categorias.length) {
+      listaCatalogo.textContent = "Nenhuma categoria cadastrada.";
+      return;
+    }
+
+    listaCatalogo.innerHTML = categorias
+      .map((categoria) => {
+        const produtos = itens.filter(
+          (item) =>
+            Number(item.id_categoria) === Number(categoria.id_categoria) && item.status === "ATIVO",
+        );
+
+        return `
+          <article class="registro">
+            <strong>${escaparHTML(categoria.nome)}</strong>
+            <span>${escaparHTML(categoria.descricao || "Sem descrição")}</span>
+
+            ${
+              produtos.length
+                ? `
+                  <ul>
+                    ${produtos
+                      .map(
+                        (produto) => `
+                      <li>
+  <div class="informacoes-produto">
+  <strong>${escaparHTML(produto.nome)}</strong>
+  <span>Unidade: ${escaparHTML(produto.unidade_medida)}</span>
+  ${produto.descricao ? `<span>Descrição: ${escaparHTML(produto.descricao)}</span>` : ""}
+</div>
+
+  <div class="acoes-produto">
+  <button
+    type="button"
+    class="botao-editar-item"
+    data-id="${produto.id_item}"
+  >
+    Editar
+  </button>
+
+  <button
+    type="button"
+    class="botao-desativar-item"
+    data-id="${produto.id_item}"
+  >
+    Desativar
+  </button>
+</div>
+</li>
+                    `,
+                      )
+                      .join("")}
+                  </ul>
+                `
+                : "<span>Nenhum produto ativo nesta categoria.</span>"
+            }
+          </article>
+        `;
+      })
+      .join("");
+    listaCatalogo.querySelectorAll(".botao-editar-item").forEach((botao) => {
+      botao.addEventListener("click", () => {
+        const id = Number(botao.dataset.id);
+
+        api
+          .listarItens()
+          .then((itens) => {
+            const produto = itens.find((item) => Number(item.id_item) === id);
+
+            if (!produto) {
+              mostrarMensagem(mensagemCadastro, "Produto não encontrado.", "erro");
+              return;
+            }
+
+            formItem.elements.id_categoria.value = produto.id_categoria;
+            formItem.elements.nome.value = produto.nome;
+            formItem.elements.unidade_medida.value = produto.unidade_medida;
+            formItem.elements.descricao.value = produto.descricao || "";
+
+            formItem.dataset.idEdicao = id;
+
+            formItem.querySelector('button[type="submit"]').textContent = "Salvar alterações";
+
+            formItem.scrollIntoView({ behavior: "smooth", block: "center" });
+
+            mostrarMensagem(
+              mensagemCadastro,
+              "Edite os dados do produto e clique em Salvar alterações.",
+              "sucesso",
+            );
+          })
+          .catch((erro) => {
+            mostrarMensagem(mensagemCadastro, erro.message, "erro");
+          });
+      });
+    });
+    listaCatalogo.querySelectorAll(".botao-desativar-item").forEach((botao) => {
+      botao.addEventListener("click", async () => {
+        const confirmar = window.confirm(
+          "Deseja realmente desativar este produto? O histórico será preservado.",
+        );
+
+        if (!confirmar) return;
+
+        try {
+          await api.desativarItem(botao.dataset.id);
+
+          mostrarMensagem(mensagemCadastro, "Produto desativado com sucesso!", "sucesso");
+
+          await carregarCategorias();
+        } catch (erro) {
+          mostrarMensagem(mensagemCadastro, erro.message, "erro");
+        }
+      });
+    });
+  }
+  formCategoria.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    limparMensagem(mensagemCadastro);
+
+    const dados = Object.fromEntries(new FormData(formCategoria));
+
+    try {
+      await api.cadastrarCategoria(dados);
+
+      mostrarMensagem(mensagemCadastro, "Categoria cadastrada com sucesso!", "sucesso");
+
+      formCategoria.reset();
+      await carregarCategorias();
+    } catch (erro) {
+      mostrarMensagem(mensagemCadastro, erro.message, "erro");
+    }
+  });
+  formItem.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    limparMensagem(mensagemCadastro);
+
+    const dados = Object.fromEntries(new FormData(formItem));
+
+    dados.id_categoria = Number(dados.id_categoria);
+
+    const idEdicao = formItem.dataset.idEdicao;
+
+    try {
+      if (idEdicao) {
+        await api.atualizarItem(idEdicao, dados);
+
+        mostrarMensagem(mensagemCadastro, "Produto atualizado com sucesso!", "sucesso");
+      } else {
+        await api.cadastrarItem(dados);
+
+        mostrarMensagem(mensagemCadastro, "Produto cadastrado com sucesso!", "sucesso");
+      }
+
+      formItem.reset();
+      delete formItem.dataset.idEdicao;
+
+      formItem.querySelector('button[type="submit"]').textContent = "Cadastrar produto";
+
+      await carregarCategorias();
+    } catch (erro) {
+      mostrarMensagem(mensagemCadastro, erro.message, "erro");
+    }
+  });
   const lista = document.querySelector("#lista-estoque");
 
   const campoLote = formulario.elements.id_item_doacao;
@@ -289,6 +598,7 @@ export async function renderizarEstoque() {
     }
   });
 
+  await carregarCategorias();
   await carregarOpcoes();
   await carregarEstoque();
 }
